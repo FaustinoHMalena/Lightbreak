@@ -1,0 +1,50 @@
+workflows:
+  ios:
+    name: Lightbreak iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: lightbreak_key   # the name you give your API key in Codemagic
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.yourname.lightbreak
+    scripts:
+      - name: Install
+        script: npm ci
+      - name: Collect game files
+        script: |
+          mkdir -p www assets
+          cp index.html *.woff2 www/
+          cp icon.png assets/logo.png
+      - name: Create iOS project
+        script: |
+          npx cap add ios
+          npx capacitor-assets generate --ios --iconBackgroundColor '#07122b' --splashBackgroundColor '#07122b'
+          npx cap sync ios
+      - name: Portrait, iPhone only, encryption answer, build number
+        script: |
+          PL=ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Delete :UISupportedInterfaceOrientations" $PL
+          $PB -c "Add :UISupportedInterfaceOrientations array" $PL
+          $PB -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $PL
+          $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" $PL
+          $PB -c "Add :GADApplicationIdentifier string ca-app-pub-3565958657432745~2382229402" $PL
+          $PB -c "Add :SKAdNetworkItems array" $PL
+          $PB -c "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string cstr6suwn9.skadnetwork" $PL
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' ios/App/App.xcodeproj/project.pbxproj
+          cd ios/App && agvtool new-version -all "$PROJECT_BUILD_NUMBER"
+      - name: Sign
+        script: xcode-project use-profiles
+      - name: Build
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
