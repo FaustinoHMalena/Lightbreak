@@ -223,7 +223,7 @@ $('wipe').onclick=async()=>{const b=$('wipe');if(!armed){armed=true;b.textConten
  try{if(SUPA_URL)await rpc('delete_score',{p_player:me.id});best=1;save('best4',1);save('runs',[]);show()}catch(e){$('rank').textContent='Could not delete. Check your connection and try again.'}};
 setInterval(()=>{openBtn.hidden=!(s.state==='ready'||(s.state==='dead'&&s.end>.6))},100);
 // Ads (native app only). AD_TEST=true shows test ads; set it to false only for the App Store build.
-const AD_UNIT='ca-app-pub-3565958657432745/6893776327',AD_TEST=true;
+const AD_UNIT='ca-app-pub-3565958657432745/6893776327',AD_TEST=false;
 const admob=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob;
 let crashes=0,lastAd=0,adReady=false;
 const loadAd=()=>admob.prepareInterstitial({adId:AD_UNIT,isTesting:AD_TEST,npa:true}).then(()=>{adReady=true}).catch(()=>{adReady=false});
